@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: true
+      - run: uv sync --locked
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+
+  # Builds the container, with its real mail server, and runs the same checks
+  # the page runs.
+  demo:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: docker build -t imap-mcp-demo .
+      - run: docker run -d --name demo --memory 512m -p 10000:10000 imap-mcp-demo
+      - run: curl -fsS --retry 30 --retry-delay 1 --retry-all-errors localhost:10000/health
+      - name: Run the live checks
+        run: |
+          curl -fsS -X POST localhost:10000/api/checks | tee checks.json
+          jq -e 'length > 0 and all(.passed)' checks.json
+      - if: failure()
+        run: docker logs demo
