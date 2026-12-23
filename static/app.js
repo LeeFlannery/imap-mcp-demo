@@ -51,6 +51,10 @@ async function callTool(name, args) {
   if (turn !== running) return; // a newer call has taken over
   $("answer").setAttribute("aria-busy", "false");
   $("answer").replaceChildren(failure ? errorBox(failure.message) : answer(name, response));
+  $("returned").hidden = Boolean(failure);
+  $("call").textContent = `${name}(${JSON.stringify(args)})`;
+  $("json").textContent = failure ? "" : returned(response);
+  $("json").scrollTop = 0;
   $("wire").hidden = false;
   $("request").textContent = JSON.stringify(request, null, 2);
   $("response").textContent = failure ? failure.message : JSON.stringify(response, null, 2);
@@ -165,14 +169,25 @@ const storedMessage = (m) =>
     el("span", { className: "file", textContent: m.file }),
   );
 
+// get_email answers in text only.
+const resultData = (result) =>
+  result.structuredContent?.result ?? JSON.parse(result.content[0].text);
+
+/** The tool's own result, without the MCP message around it. */
+function returned(response) {
+  const { result, error } = response;
+  if (!result) return JSON.stringify(error, null, 2);
+  if (result.isError) return result.content.map((c) => c.text).join("\n");
+  return JSON.stringify(resultData(result), null, 2);
+}
+
 const errorBox = (text) => el("p", { className: "error", textContent: text });
 
 function answer(tool, response) {
   const result = response.result;
   if (!result) return errorBox(response.error?.message ?? "No result.");
   if (result.isError) return errorBox(result.content.map((c) => c.text).join("\n"));
-  // get_email answers in text only.
-  const data = result.structuredContent?.result ?? JSON.parse(result.content[0].text);
+  const data = resultData(result);
   if (tool === "list_emails" || tool === "search_emails") return mailList(data);
   if (tool === "get_email" && !data.error) return message(data);
   if (tool === "list_accounts") {

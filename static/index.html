@@ -34,9 +34,14 @@
     </section>
 
     <section class="result" aria-label="Answer">
+      <div id="returned" class="returned" hidden>
+        <h2>What the agent gets back</h2>
+        <p class="hint">From <code id="call"></code></p>
+        <pre id="json" tabindex="0"></pre>
+      </div>
       <div id="answer" aria-live="polite" aria-busy="false"></div>
       <details id="wire" hidden>
-        <summary>MCP messages <span id="timing" class="hint"></span></summary>
+        <summary>Full request and response <span id="timing" class="hint"></span></summary>
         <div class="wire">
           <div><h3>Request</h3><pre id="request" tabindex="0"></pre></div>
           <div><h3>Response</h3><pre id="response" tabindex="0"></pre></div>
