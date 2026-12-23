@@ -80,6 +80,16 @@ async def view(request: Request) -> JSONResponse:
     )
 
 
+class FreshFiles(StaticFiles):
+    """Has browsers check for a new version each time. Otherwise one can pair
+    an old script with a new page after a deploy, and the page breaks."""
+
+    def file_response(self, *args, **kwargs):
+        response = super().file_response(*args, **kwargs)
+        response.headers["Cache-Control"] = "no-cache"
+        return response
+
+
 class Guard:
     """Adds the security headers and limits how hard one visitor, and all of
     them together, can use the mail server."""
@@ -153,6 +163,6 @@ _app.router.routes += [
     Route("/health", health),
     Route("/api/checks", run_checks, methods=["POST"]),
     Route("/api/view/{id}", view),
-    Mount("/", StaticFiles(directory=STATIC, html=True)),
+    Mount("/", FreshFiles(directory=STATIC, html=True)),
 ]
 app = Guard(_app)
