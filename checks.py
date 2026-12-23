@@ -17,6 +17,8 @@ from imap_mcp import accounts, imap
 from imap_mcp.server import mcp
 from mcp import Client
 
+import fishbowl
+
 Result = tuple[bool, str]
 
 
@@ -85,6 +87,7 @@ def _writes_change_nothing() -> Result:
     # changed" could just mean the command was broken.
     inbox = accounts.get_account("personal")
     control = dataclasses.replace(inbox, key="control", email="robin@control.example")
+    fishbowl.note("First, a write on a writable connection to a test mailbox")
     with imap.open_box(control, folder=None) as box:
         box.folder.set("INBOX", readonly=False)
         box.client.uid("STORE", "1", "+FLAGS", "(\\Flagged)")
@@ -95,10 +98,13 @@ def _writes_change_nothing() -> Result:
     if "\\Flagged" not in control_flags:
         return False, "The control write did not work, so this check proves nothing."
 
+    fishbowl.note("That worked. Now the real mailbox: the flags before")
     before = _flags(inbox)
     with imap.open_box(inbox) as box:  # exactly how imap-mcp opens a folder
+        fishbowl.note("Now try to mark everything read and delete it", focus=True)
         box.client.uid("STORE", "1:*", "+FLAGS", "(\\Seen \\Deleted)")
         box.client.expunge()
+    fishbowl.note("The flags after")
     after = _flags(inbox)
     unread = [sum("\\Seen" not in flags for flags in state) for state in (before, after)]
     return bool(before) and before == after, (
@@ -143,6 +149,7 @@ async def run() -> list[dict]:
     out = []
     async with Client(mcp) as client:
         for name, check in CHECKS:
+            fishbowl.note(f"CHECK: {name}")
             start = time.perf_counter()
             try:
                 passed, evidence = await check(client)

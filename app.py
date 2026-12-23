@@ -1,7 +1,8 @@
 """The public demo: imap-mcp over HTTP, a page to try it on, and live checks.
 
 The page calls /mcp from the browser, so the request and response it shows are
-the real MCP messages. Nothing here changes how imap-mcp works.
+the real MCP messages. Nothing here changes what imap-mcp does; fishbowl.py
+only listens in on its connections to the mail server.
 """
 
 from __future__ import annotations
@@ -22,16 +23,19 @@ from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 
 import checks
+import fishbowl
 
 # The SDK logs a line or two for every request.
 logging.getLogger("mcp").setLevel(logging.WARNING)
+
+fishbowl.install()
 
 STATIC = Path(__file__).parent / "static"
 MAX_BODY = 16 * 1024
 
 # Requests a visitor may make to /mcp and /api: a burst, then a steady rate.
-BURST = 30
-PER_SECOND = 1.0
+BURST = 60
+PER_SECOND = 2.0
 MAX_VISITORS = 5000
 # Mail requests handled at once, for all visitors together. It holds even if
 # someone sends made-up X-Forwarded-For headers to get past the limit above.
@@ -64,6 +68,16 @@ _checks_lock = asyncio.Lock()
 async def run_checks(request: Request) -> JSONResponse:
     async with _checks_lock:  # they share the control mailbox
         return JSONResponse(await checks.run())
+
+
+async def view(request: Request) -> JSONResponse:
+    """What the page's two windows show after a request."""
+    return JSONResponse(
+        {
+            "mailbox": await asyncio.to_thread(fishbowl.mailbox),
+            "conversation": fishbowl.conversation(request.path_params["id"]),
+        }
+    )
 
 
 class Guard:
@@ -108,6 +122,8 @@ class Guard:
             )
             await busy(scope, receive, send_with_headers)
             return
+        if recording_id := request.headers.get("x-recording"):
+            fishbowl.record(recording_id)
         async with self.slots:
             await self.app(scope, receive, send_with_headers)
 
@@ -136,6 +152,7 @@ _app = mcp.streamable_http_app(
 _app.router.routes += [
     Route("/health", health),
     Route("/api/checks", run_checks, methods=["POST"]),
+    Route("/api/view/{id}", view),
     Mount("/", StaticFiles(directory=STATIC, html=True)),
 ]
 app = Guard(_app)

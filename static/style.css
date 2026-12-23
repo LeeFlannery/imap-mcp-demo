@@ -119,3 +119,64 @@ footer { margin-top: 4rem; padding-bottom: 2.5rem; color: var(--soft); font-size
   .mail button { grid-template-columns: 1fr auto; }
   .mail .what { grid-column: 1 / -1; grid-row: 2; }
 }
+
+/* The fishbowl: two windows into the mail server, beside the tools. */
+.fishbowl { display: grid; gap: 1rem; margin-top: 3rem; }
+.fishbowl section { margin: 0; }
+.pane {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 24rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  overflow: hidden;
+}
+.pane header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  margin: 0;
+  padding: .7rem 1rem .1rem;
+}
+.pane h2 { font-size: 1rem; margin: 0; }
+.pane .note { margin: 0; padding: 0 1rem .6rem; font-size: .82rem; color: var(--soft); }
+.tabs { display: flex; gap: .4rem; }
+.tabs button { min-height: 2rem; padding: .1rem .7rem; font-size: .85rem; }
+.box { flex: 1; overflow: auto; border-top: 1px solid var(--line); }
+.box h3 { position: sticky; top: 0; margin: 0; padding: .35rem 1rem; background: var(--bg); font-size: .8rem; }
+.box ul { list-style: none; margin: 0; padding: 0; }
+.box li { display: grid; grid-template-columns: 1fr auto; gap: 0 1rem; padding: .4rem 1rem; border-top: 1px solid var(--line); font-size: .9rem; }
+.box .unread .subject { font-weight: 650; }
+.box .state { color: var(--soft); font-size: .8rem; }
+.box .unread .state { color: var(--red); }
+.box .file { grid-column: 1 / -1; font: .72rem/1.4 var(--mono); color: var(--soft); overflow-wrap: anywhere; }
+
+/* A terminal is dark in both themes. */
+.terminal { background: #10151b; color: #d5dde6; border-color: #323c49; }
+.terminal .note, .terminal .for { color: #9fabb9; }
+.terminal .for { font: .8rem var(--mono); }
+.term { flex: 1; overflow: auto; padding: .6rem 1rem; border-top: 1px solid #323c49; font: .76rem/1.55 var(--mono); }
+.term div { display: grid; grid-template-columns: 2.6rem 1.2rem 1fr; }
+.term .ms { color: #7b8796; }
+.term .text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.terminal .c { color: #f2b872; }
+.terminal .s { color: #9fc9f5; }
+.term .n { color: #9fabb9; }
+.term > .n:only-child { display: block; }
+
+@media (min-width: 70rem) {
+  header, main, footer { max-width: 88rem; padding-inline: 2rem; }
+  main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 2.5rem; }
+  #connect { grid-column: 1 / -1; }
+  .fishbowl {
+    position: sticky;
+    top: 1rem;
+    align-self: start;
+    height: calc(100vh - 2rem);
+    grid-template-rows: minmax(0, 1fr) minmax(0, 1.2fr);
+  }
+  .pane { height: auto; }
+}

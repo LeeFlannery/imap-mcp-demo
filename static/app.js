@@ -19,12 +19,13 @@ function el(tag, props = {}, ...children) {
   return node;
 }
 
-async function post(url, body) {
-  const reply = await fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Accept: "application/json, text/event-stream" },
-    body: body && JSON.stringify(body),
-  });
+async function post(url, body, recording) {
+  const headers = { "Content-Type": "application/json", Accept: "application/json, text/event-stream" };
+  if (recording) headers["X-Recording"] = recording;
+  return read(await fetch(url, { method: "POST", headers, body: body && JSON.stringify(body) }));
+}
+
+async function read(reply) {
   const data = await reply.json().catch(() => null);
   if (!reply.ok) {
     const why = data?.error?.message ?? data?.error;
@@ -39,10 +40,11 @@ async function callTool(name, args) {
   const turn = ++running;
   const request = rpc("tools/call", { name, arguments: args });
   $("answer").setAttribute("aria-busy", "true");
+  const recording = newRecording();
   const start = performance.now();
   let response, failure;
   try {
-    response = await post("/mcp", request);
+    response = await post("/mcp", request, recording);
   } catch (e) {
     failure = e;
   }
@@ -53,7 +55,81 @@ async function callTool(name, args) {
   $("request").textContent = JSON.stringify(request, null, 2);
   $("response").textContent = failure ? failure.message : JSON.stringify(response, null, 2);
   $("timing").textContent = `${Math.round(performance.now() - start)} ms`;
+  await showInside(recording, name, () => turn === running);
 }
+
+// The two windows beside the tools. The page makes up an id for each request,
+// then asks for the mailbox and that request's conversation.
+const newRecording = () => crypto.randomUUID().replaceAll("-", "");
+
+let mailbox = [];
+let shown = "personal";
+
+async function showInside(recording, label, current) {
+  let view;
+  try {
+    view = await read(await fetch(`/api/view/${recording}`));
+  } catch (e) {
+    if (current()) $("term").replaceChildren(errorBox(e.message));
+    return;
+  }
+  if (!current()) return;
+  mailbox = view.mailbox;
+  showMailbox();
+  $("term-for").textContent = label;
+  let focus;
+  const lines = (view.conversation ?? []).map((line) => {
+    const row = el(
+      "div",
+      { className: { C: "c", S: "s", "!": "n" }[line.who] },
+      el("span", { className: "ms", textContent: line.ms }),
+      el("span", { className: "who", textContent: { C: ">", S: "<", "!": "#" }[line.who] }),
+      el("span", { className: "text", textContent: line.text }),
+    );
+    if (line.focus) focus = row;
+    return row;
+  });
+  const none = view.conversation
+    ? "# Refused before anything reached the mail server."
+    : "# This request wasn't recorded.";
+  $("term").replaceChildren(
+    ...(lines.length ? lines : [el("div", { className: "n", textContent: none })]),
+  );
+  $("term").scrollTop = focus ? focus.offsetTop - $("term").offsetTop : 0;
+}
+
+function showMailbox() {
+  $("tabs").replaceChildren(
+    ...mailbox.map((a) => {
+      const tab = el("button", { type: "button", textContent: a.account, title: a.email });
+      tab.setAttribute("aria-pressed", String(a.account === shown));
+      tab.addEventListener("click", () => {
+        shown = a.account;
+        showMailbox();
+        [...$("tabs").children].find((t) => t.textContent === shown).focus();
+      });
+      return tab;
+    }),
+  );
+  const account = mailbox.find((a) => a.account === shown);
+  const all = account.folders.flatMap((f) => f.messages);
+  $("count").textContent = `${all.length} messages, ${all.filter((m) => m.unread).length} unread.`;
+  $("box").replaceChildren(
+    ...account.folders.flatMap((folder) => [
+      el("h3", { textContent: folder.name }),
+      el("ul", {}, ...folder.messages.map(storedMessage)),
+    ]),
+  );
+}
+
+const storedMessage = (m) =>
+  el(
+    "li",
+    { className: m.unread ? "unread" : "" },
+    el("span", { className: "subject", textContent: m.subject }),
+    el("span", { className: "state", textContent: m.deleted ? "deleted" : m.unread ? "unread" : "read" }),
+    el("span", { className: "file", textContent: m.file }),
+  );
 
 const errorBox = (text) => el("p", { className: "error", textContent: text });
 
@@ -178,8 +254,10 @@ $("run-checks").addEventListener("click", async () => {
   const button = $("run-checks");
   button.disabled = true;
   $("checks-summary").textContent = "Running…";
+  const turn = ++running;
+  const recording = newRecording();
   try {
-    const results = await post("/api/checks");
+    const results = await post("/api/checks", undefined, recording);
     const passed = results.filter((r) => r.passed).length;
     $("checks-summary").textContent = `${passed} of ${results.length} passed.`;
     $("checks").replaceChildren(
@@ -197,6 +275,7 @@ $("run-checks").addEventListener("click", async () => {
         ),
       ),
     );
+    await showInside(recording, "the checks", () => turn === running);
   } catch (e) {
     $("checks-summary").textContent = e.message;
   }

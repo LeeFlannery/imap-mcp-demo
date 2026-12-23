@@ -17,6 +17,7 @@
   <p class="links"><a href="https://github.com/LeeFlannery/imap-mcp">Source on GitHub</a> <a href="#connect">Connect your own client</a></p>
 </header>
 <main>
+<div class="tools">
   <section aria-labelledby="try-h">
     <h2 id="try-h">Ask the mailbox</h2>
     <div id="samples" class="samples"></div>
@@ -41,11 +42,32 @@
 
   <section aria-labelledby="checks-h">
     <h2 id="checks-h">Check the promises</h2>
-    <p>These run now, against this server. The first one tries to mark every message read and delete it.</p>
+    <p>These run now, against this server. The first one tries to mark every message read and delete it: watch the terminal, then check the mailbox.</p>
     <button id="run-checks" type="button">Run the checks</button>
     <p id="checks-summary" aria-live="polite"></p>
     <ol id="checks"></ol>
   </section>
+
+  </div>
+
+  <aside class="fishbowl" aria-label="Inside the mail server">
+    <section class="pane" aria-labelledby="box-h">
+      <header>
+        <h2 id="box-h">The mailbox</h2>
+        <div id="tabs" class="tabs"></div>
+      </header>
+      <p class="note">Read from the mail server's own files, not through imap-mcp. <span id="count"></span></p>
+      <div id="box" class="box" tabindex="0"></div>
+    </section>
+    <section class="pane terminal" aria-labelledby="term-h">
+      <header>
+        <h2 id="term-h">The mail server's side</h2>
+        <span id="term-for" class="for"></span>
+      </header>
+      <p class="note"><span class="c">imap-mcp</span> talking to <span class="s">Dovecot</span> over IMAP, for your last request. The password is hidden and long replies are cut short.</p>
+      <div id="term" class="term" tabindex="0"></div>
+    </section>
+  </aside>
 
   <section id="connect" aria-labelledby="connect-h">
     <h2 id="connect-h">Connect your own client</h2>

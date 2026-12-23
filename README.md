@@ -14,6 +14,11 @@ One container runs two programs:
   checks in `checks.py`, and `/health`. The page calls `/mcp` from the
   browser, so the messages it shows are the real ones.
 
+Beside the tools, the page shows two views of the mail server (`fishbowl.py`):
+the mail as it is on disk, read without imap-mcp, and the IMAP conversation
+between imap-mcp and Dovecot for the visitor's own last request. Only the
+password is hidden, and long messages are cut short. Neither view takes input.
+
 `accounts.demo.toml` also lists an account whose server is always down, to show
 that the others still answer.
 
@@ -41,7 +46,7 @@ In the Render dashboard choose **New > Blueprint** and pick this repository. No
 secrets are needed. For a custom domain, set `DEMO_HOSTS` to its host name;
 `/mcp` refuses other names.
 
-Each visitor is limited to a burst of 30 requests, then one a second.
+Each visitor is limited to a burst of 60 requests, then two a second.
 
 ## License
 
