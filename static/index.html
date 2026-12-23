@@ -10,62 +10,65 @@
 <script src="/app.js" type="module"></script>
 </head>
 <body>
-<header>
-  <h1>imap-mcp</h1>
-  <p class="lead">An MCP server that lets an AI assistant search and read mail across several accounts, and gives it no way to change anything.</p>
-  <p>Try it here on a made-up mailbox. The mail server is real, the mail is invented, and you pick the tool calls yourself: no AI model is running on this page.</p>
-  <p class="links"><a href="https://github.com/LeeFlannery/imap-mcp">Source on GitHub</a> <a href="#connect">Connect your own client</a></p>
-</header>
 <main>
-<div class="tools">
-  <section aria-labelledby="try-h">
-    <h2 id="try-h">Ask the mailbox</h2>
-    <div id="samples" class="samples"></div>
-    <details id="custom">
-      <summary>Build your own tool call</summary>
-      <form id="form">
-        <label>Tool <select id="tool"></select></label>
-        <p id="tool-help" class="hint"></p>
-        <div id="fields"></div>
-        <button type="submit">Run tool</button>
-      </form>
-    </details>
-    <div id="answer" aria-live="polite" aria-busy="false"></div>
-    <details id="wire" hidden>
-      <summary>MCP messages <span id="timing" class="hint"></span></summary>
-      <div class="wire">
-        <div><h3>Request</h3><pre id="request" tabindex="0"></pre></div>
-        <div><h3>Response</h3><pre id="response" tabindex="0"></pre></div>
-      </div>
-    </details>
-  </section>
+  <div class="tools">
+    <header>
+      <h1>imap-mcp</h1>
+      <p class="lead">An MCP server that lets an AI assistant search and read mail across several accounts, and gives it no way to change anything.</p>
+      <p>Pick a question and watch the mail server answer it. The server is real, the mail is invented, and no AI model runs on this page.</p>
+      <p class="links"><a href="https://github.com/LeeFlannery/imap-mcp">Source on GitHub</a> <a href="#connect">Connect your own client</a></p>
+    </header>
 
-  <section aria-labelledby="checks-h">
-    <h2 id="checks-h">Check the promises</h2>
-    <p>These run now, against this server. The first one tries to mark every message read and delete it: watch the terminal, then check the mailbox.</p>
-    <button id="run-checks" type="button">Run the checks</button>
-    <p id="checks-summary" aria-live="polite"></p>
-    <ol id="checks"></ol>
-  </section>
+    <section class="ask" aria-labelledby="try-h">
+      <h2 id="try-h">Ask the mailbox</h2>
+      <div id="samples" class="samples"></div>
+      <details id="custom">
+        <summary>Build your own tool call</summary>
+        <form id="form">
+          <label>Tool <select id="tool"></select></label>
+          <p id="tool-help" class="hint"></p>
+          <div id="fields"></div>
+          <button type="submit">Run tool</button>
+        </form>
+      </details>
+    </section>
 
+    <section class="result" aria-label="Answer">
+      <div id="answer" aria-live="polite" aria-busy="false"></div>
+      <details id="wire" hidden>
+        <summary>MCP messages <span id="timing" class="hint"></span></summary>
+        <div class="wire">
+          <div><h3>Request</h3><pre id="request" tabindex="0"></pre></div>
+          <div><h3>Response</h3><pre id="response" tabindex="0"></pre></div>
+        </div>
+      </details>
+    </section>
+
+    <section class="promises" aria-labelledby="checks-h">
+      <h2 id="checks-h">Check the promises</h2>
+      <p>The first check tries to delete every message. The terminal shows the attempt, and the mailbox stays the same.</p>
+      <button id="run-checks" type="button">Run the checks</button>
+      <p id="checks-summary" aria-live="polite"></p>
+      <ol id="checks"></ol>
+    </section>
   </div>
 
   <aside class="fishbowl" aria-label="Inside the mail server">
-    <section class="pane" aria-labelledby="box-h">
+    <section class="pane terminal" aria-labelledby="term-h">
+      <header>
+        <h2 id="term-h">The mail server's side</h2>
+        <button id="term-all" type="button" aria-pressed="false" hidden></button>
+      </header>
+      <p class="note">What <span class="c">imap-mcp</span> just asked, and what the <span class="s">mail server</span> answered. EXAMINE opens a folder read-only.</p>
+      <div id="term" class="term" tabindex="0"></div>
+    </section>
+    <section class="pane mailbox" aria-labelledby="box-h">
       <header>
         <h2 id="box-h">The mailbox</h2>
         <div id="tabs" class="tabs"></div>
       </header>
-      <p class="note">Read from the mail server's own files, not through imap-mcp. <span id="count"></span></p>
+      <p class="note">Read from the server's own files, not through imap-mcp. <span id="count"></span></p>
       <div id="box" class="box" tabindex="0"></div>
-    </section>
-    <section class="pane terminal" aria-labelledby="term-h">
-      <header>
-        <h2 id="term-h">The mail server's side</h2>
-        <span id="term-for" class="for"></span>
-      </header>
-      <p class="note"><span class="c">imap-mcp</span> talking to <span class="s">Dovecot</span> over IMAP, for your last request. The password is hidden and long replies are cut short.</p>
-      <div id="term" class="term" tabindex="0"></div>
     </section>
   </aside>
 

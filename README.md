@@ -16,8 +16,9 @@ One container runs two programs:
 
 Beside the tools, the page shows two views of the mail server (`fishbowl.py`):
 the mail as it is on disk, read without imap-mcp, and the IMAP conversation
-between imap-mcp and Dovecot for the visitor's own last request. Only the
-password is hidden, and long messages are cut short. Neither view takes input.
+between imap-mcp and Dovecot for the visitor's own last request. It starts
+with the lines that matter, and a button shows the rest. The password is
+hidden, and long messages are cut short. Neither view takes input.
 
 `accounts.demo.toml` also lists an account whose server is always down, to show
 that the others still answer.

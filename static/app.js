@@ -55,7 +55,7 @@ async function callTool(name, args) {
   $("request").textContent = JSON.stringify(request, null, 2);
   $("response").textContent = failure ? failure.message : JSON.stringify(response, null, 2);
   $("timing").textContent = `${Math.round(performance.now() - start)} ms`;
-  await showInside(recording, name, () => turn === running);
+  await showInside(recording, () => turn === running);
 }
 
 // The two windows beside the tools. The page makes up an id for each request,
@@ -64,8 +64,10 @@ const newRecording = () => crypto.randomUUID().replaceAll("-", "");
 
 let mailbox = [];
 let shown = "personal";
+let conversation = null;
+let showAll = false;
 
-async function showInside(recording, label, current) {
+async function showInside(recording, current) {
   let view;
   try {
     view = await read(await fetch(`/api/view/${recording}`));
@@ -76,27 +78,59 @@ async function showInside(recording, label, current) {
   if (!current()) return;
   mailbox = view.mailbox;
   showMailbox();
-  $("term-for").textContent = label;
+  conversation = view.conversation;
+  showConversation();
+}
+
+// By default the terminal keeps the lines that matter and drops the
+// housekeeping: greetings, capability lists, command tags and timings.
+const COMMANDS = /^\S+ ((?:UID )?(LOGIN|EXAMINE|SELECT|SEARCH|FETCH|STORE|EXPUNGE)\b.*)$/;
+const TELLING_REPLIES = ["LOGIN", "EXAMINE", "SELECT", "STORE", "EXPUNGE"];
+
+function mainLines(lines) {
+  let command;
+  return lines.flatMap((line) => {
+    if (line.who === "!") return line.text.endsWith("more lines of this message") ? [] : [line];
+    if (line.who === "C") {
+      const [, text, verb] = COMMANDS.exec(line.text) ?? [];
+      command = verb;
+      return text && !text.includes("BODYSTRUCTURE") ? [{ ...line, text }] : [];
+    }
+    if (/^\* SEARCH|^\* \d+ FETCH \(UID \d+ FLAGS \([^)]*\)\)$|^Subject: /.test(line.text)) return [line];
+    const reply = /^[A-Z]+\d+ ((?:OK|NO|BAD) .*?)(?: \([\d.+ secs]+\)\.)?$/.exec(line.text);
+    const telling = reply && (TELLING_REPLIES.includes(command) || !reply[1].startsWith("OK"));
+    return telling ? [{ ...line, text: reply[1] }] : [];
+  });
+}
+
+function showConversation() {
+  const all = conversation ?? [];
+  const lines = showAll ? all : mainLines(all);
   let focus;
-  const lines = (view.conversation ?? []).map((line) => {
+  const rows = lines.map((line) => {
     const row = el(
       "div",
-      { className: { C: "c", S: "s", "!": "n" }[line.who] },
-      el("span", { className: "ms", textContent: line.ms }),
-      el("span", { className: "who", textContent: { C: ">", S: "<", "!": "#" }[line.who] }),
+      { className: { C: "c", S: "s", "!": "n" }[line.who], title: `${line.ms} ms` },
+      el("span", { textContent: { C: ">", S: "<", "!": "#" }[line.who] }),
       el("span", { className: "text", textContent: line.text }),
     );
     if (line.focus) focus = row;
     return row;
   });
-  const none = view.conversation
-    ? "# Refused before anything reached the mail server."
-    : "# This request wasn't recorded.";
-  $("term").replaceChildren(
-    ...(lines.length ? lines : [el("div", { className: "n", textContent: none })]),
-  );
+  const none = conversation
+    ? "imap-mcp refused this before anything reached the mail server."
+    : "This request wasn't recorded.";
+  $("term").replaceChildren(...(rows.length ? rows : [el("p", { textContent: none })]));
   $("term").scrollTop = focus ? focus.offsetTop - $("term").offsetTop : 0;
+  $("term-all").hidden = !all.length;
+  $("term-all").textContent = showAll ? "Show less" : `All ${all.length} lines`;
+  $("term-all").setAttribute("aria-pressed", String(showAll));
 }
+
+$("term-all").addEventListener("click", () => {
+  showAll = !showAll;
+  showConversation();
+});
 
 function showMailbox() {
   $("tabs").replaceChildren(
@@ -275,7 +309,7 @@ $("run-checks").addEventListener("click", async () => {
         ),
       ),
     );
-    await showInside(recording, "the checks", () => turn === running);
+    await showInside(recording, () => turn === running);
   } catch (e) {
     $("checks-summary").textContent = e.message;
   }
