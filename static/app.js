@@ -316,7 +316,18 @@ $("run-checks").addEventListener("click", async () => {
   button.disabled = false;
 });
 
+$("address").textContent = `${location.origin}/mcp`;
 $("command").textContent = `claude mcp add --transport http imap-demo ${location.origin}/mcp`;
+$("copy").addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText($("command").textContent);
+    $("copy").textContent = "Copied";
+  } catch {
+    getSelection().selectAllChildren($("command"));
+    $("copy").textContent = "Selected";
+  }
+  setTimeout(() => ($("copy").textContent = "Copy"), 2000);
+});
 
 // Start with an answer on the page instead of an empty space.
 $("samples").firstElementChild.click();
